@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mes notes CPBx</title>
+    <link rel="icon" type="image/png" href="logo_cpbx.png">
+
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <h1>Mes notes</h1>
+    <div>
+        <button id="add-subjects">Ajouter une Matiere</button>
+        <input type="text" id="subject-name" placeholder="Matiere">
+        <input type="number" id="subject-weight" placeholder="Coeficient" value="1">
+        <strong><ul id="subjects-list"></ul></strong>
+    </div>
+    <div>
+        <h2>Moyenne générale : <span id="overall"></span></h2>
+    </div>
+    <div>
+        <p>Ajouter un note</p>
+        <select id="subject-select"></select>
+        <input type="text" id="grade-name" placeholder="Nom">
+        <span>: </span>
+        <input type="number" id="grade-value" placeholder="Note" value="0" step="any">
+        <span>/</span>
+        <input type="number" id="grade-scale" placeholder="Barème" value="20" step="any">
+        <span>Coeficient:</span>
+        <input type="number" id="grade-weight" placeholder="Coef" value="1" step="any">
+        <button id="add-button">Ajouter</button>
+    </div>
+    
+
+
+
+
+  <script src="app.js"></script>
+</body>
+</html>
