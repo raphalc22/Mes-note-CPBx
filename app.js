@@ -92,7 +92,6 @@ function averageClass(average) {
 }
 
 // liste des notes d'une matière
-
 function renderGrades(subject) {
     const ul = document.createElement("ul");
 
@@ -170,9 +169,19 @@ function renderSubjects() {
         const header = document.createElement("div");
         header.className = "subject-header";
 
+        // à gauche : nom + coefficient en petit dessous
+        const text = document.createElement("div");
+        text.className = "subject-text";
+
         const nameSpan = document.createElement("span");
         nameSpan.className = "subject-name";
-        nameSpan.textContent = `${subject.name}  -  coefficient ${subject.weight}`;
+        nameSpan.textContent = subject.name;
+
+        const coefSpan = document.createElement("span");
+        coefSpan.className = "subject-coef";
+        coefSpan.textContent = `coefficient ${subject.weight}`;
+
+        text.append(nameSpan, coefSpan);
 
         const avgSpan = document.createElement("span");
         avgSpan.className = "subject-avg " + averageClass(subject.average);
@@ -187,7 +196,7 @@ function renderSubjects() {
             deleteSubject(subject.name);
         });
 
-        header.append(nameSpan, avgSpan, deleteButton);
+        header.append(text, avgSpan, deleteButton);
         li.append(header, renderGrades(subject));
         list.appendChild(li);
     }
@@ -281,7 +290,6 @@ function startEdit(subject, gradeIndex) {
     document.getElementById("grade-weight").value = grade.weight;
     document.getElementById("add-button").textContent = "Modifier";
     document.getElementById("grade-texte").textContent = "Modifier la note";
-    undoButton.hidden = false;
 
     editing = { subject: subject, index: gradeIndex };
 
@@ -300,7 +308,6 @@ function resetForm() {
     document.getElementById("grade-weight").value = "1";
     document.getElementById("add-button").textContent = "Ajouter";
     document.getElementById("grade-texte").textContent = "Ajouter une note";
-    undoButton.hidden = true;
 
     // editing doit être remis à null AVANT close(), pour éviter une boucle
     editing = null;
@@ -326,6 +333,7 @@ gradeDialog.addEventListener("close", function () {
     }
 });
 
+// bouton Annuler (toujours visible dans le formulaire) : vide et ferme
 undoButton.addEventListener("click", function () {
     resetForm();
 });
