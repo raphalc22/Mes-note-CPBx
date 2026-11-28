@@ -41,6 +41,11 @@ function loadData() {
     return structuredClone(defaultSubjects);   // atteint si rien n'est sauvegardé OU en cas d'erreur
 }
 let subjects = loadData()
+let editing = null
+const undoButton = document.getElementById("undo-button");
+undoButton.addEventListener("click", function(){
+    resetForm();
+})
 
 //sauvegarder les données 
 function saveData(){
@@ -109,7 +114,12 @@ function renderGrades(subject) {
         deleteButton.addEventListener("click", function () {
             deleteGrade(subject, index);
         });
-
+        const modifyButton = document.createElement("button");
+        modifyButton.textContent = "✎";
+        modifyButton.addEventListener("click", function () {
+            startEdit(subject, index);
+        });
+        li.appendChild(modifyButton);
         li.appendChild(deleteButton);
         ul.appendChild(li);
     });
@@ -158,26 +168,53 @@ function renderOverall() {
     }else{
         overallElement.textContent = ""
     }
-};
+}
 renderOverall();
 
 //ajouter une note a la bonne matiere
 function addGrade(subject_name,grade){
     const subject = subjects.find((u) => u.name === subject_name);
+    if (subject === undefined) return;
     subject.grades.push(grade);
 }
 
 //supprimer une matiere
-function deleteSubject(subjectName){    
-    if (!confirm("Voulais-vous vraiment supprimer cette matière ?")) return;
-    subjects.splice(subjects.findIndex((s) => s.name === subjectName),1);
-    calculateSubjectsAverages();
-    refresh();
-    renderSubjectSelect();
+function deleteSubject(subjectName){
+    if (editing !== null){
+        return;
+    }
+    
+    if (!confirm("Voulez-vous vraiment supprimer cette matière ?")) return;
+        const index = subjects.findIndex((s) => s.name === subjectName)
+        if (index !== -1){
+        subjects.splice(index,1);
+        calculateSubjectsAverages();
+        refresh();
+        renderSubjectSelect();
+    }
+}
+
+//mofifier une note
+function startEdit(subject, gradeIndex){
+    const grade = subject.grades[gradeIndex];
+    document.getElementById("subject-select").value = subject.name
+    document.getElementById("subject-select").disabled = true
+    document.getElementById("grade-name").value = grade.name;
+    document.getElementById("grade-value").value = grade.value;
+    document.getElementById("grade-scale").value = grade.scale;
+    document.getElementById("grade-weight").value = grade.weight;
+    document.getElementById("add-button").textContent = "Modifier";
+    document.getElementById("grade-texte").textContent = "Modifier la note"
+    editing = { subject: subject, index: gradeIndex };
+
+    undoButton.hidden = false
 }
 
 //supprimer une note
 function deleteGrade(subject, gradeIndex) {
+    if (editing !== null){
+        return;
+    }
     subject.grades.splice(gradeIndex, 1);
     calculateSubjectsAverages();
     refresh();
@@ -208,16 +245,27 @@ addButton.addEventListener("click", function () {
                     scale: Number(document.getElementById("grade-scale").value),
                     weight: Number(document.getElementById("grade-weight").value)
                 }
-
-    if (subject !== undefined && grade.name !=="" && grade.value>=0 && grade.value<=grade.scale && grade.scale > 0 && grade.weight>0){
-        addGrade(subject,grade);
+    
+    if (subject !== "" 
+        && grade.name !=="" 
+        && grade.value>=0 
+        && grade.value<=grade.scale 
+        && grade.scale > 0 
+        && grade.weight>0
+        && document.getElementById("grade-value").value !== ""){
+        
+        if (editing === null){
+            addGrade(subject,grade);
+            
+        }else{
+            editing.subject.grades[editing.index] = grade;
+            resetForm();
+            
+        }
         refresh();
         // on vide les champs à la fin
-        document.getElementById("grade-name").value = "";
-        document.getElementById("grade-value").value = "0";
-        document.getElementById("grade-scale").value = "20";
-        document.getElementById("grade-weight").value = "1";
-        }
+        resetForm()
+    }
     
 })
 
@@ -229,7 +277,9 @@ addSubjectButton.addEventListener("click", function(){
     const subjectName = document.getElementById("subject-name").value.trim();
     const subjectWeight = Number(document.getElementById("subject-weight").value); 
     const exists = subjects.some((s) => s.name.toLowerCase() === subjectName.toLowerCase());
-    if (subjectName !== "" && subjectWeight>=0 && !exists){
+    if (subjectName !== "" 
+        && subjectWeight>=0 
+        && !exists){
         subjects.push({
             name: subjectName,
             weight: subjectWeight,
@@ -251,3 +301,16 @@ function refresh() {
 }
 
 
+//reinitialiser le formulair
+function resetForm(){
+    document.getElementById("subject-select").disabled = false;
+    document.getElementById("grade-name").value = "";
+    document.getElementById("grade-value").value = "0";
+    document.getElementById("grade-scale").value = "20";
+    document.getElementById("grade-weight").value = "1";
+    document.getElementById("add-button").textContent = "Ajouter";
+    document.getElementById("grade-texte").textContent = "Ajouter une note"
+    undoButton.hidden = true
+
+    editing = null;
+}

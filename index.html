@@ -8,19 +8,22 @@
 
     <link rel="stylesheet" href="style.css">
 </head>
+<header>
+  <img src="logo_cpbx.png" alt="Logo CPBx" class="logo">
+  <h1>Mes notes CPBX</h1>
+</header>
 <body>
-    <h1>Mes notes</h1>
     <div>
         <button id="add-subjects">Ajouter une Matiere</button>
         <input type="text" id="subject-name" placeholder="Matiere">
         <input type="number" id="subject-weight" placeholder="Coeficient" value="1">
-        <strong><ul id="subjects-list"></ul></strong>
+        <ul id="subjects-list"></ul>
     </div>
-    <div>
-        <h2>Moyenne générale : <span id="overall"></span></h2>
-    </div>
-    <div>
-        <p>Ajouter un note</p>
+    <section class="card overall-card">
+        <p>Moyenne générale</p><span id="overall">—</span>
+    </section>
+    <div id="formulair">
+        <h3 id="grade-texte">Ajouter une note</h3>
         <select id="subject-select"></select>
         <input type="text" id="grade-name" placeholder="Nom">
         <span>: </span>
@@ -30,12 +33,9 @@
         <span>Coeficient:</span>
         <input type="number" id="grade-weight" placeholder="Coef" value="1" step="any">
         <button id="add-button">Ajouter</button>
+        <button hidden = true id="undo-button">Anuler</button>
+
     </div>
-    
-
-
-
-
   <script src="app.js"></script>
 </body>
 </html>

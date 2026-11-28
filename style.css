@@ -1,0 +1,46 @@
+:root {
+  --green: #3DBE6B;
+  --green-dark: #1E5B3A;
+  --bg: #F1FAF3;
+  --card: #FFFFFF;
+  --pink: #FF5C7A;
+  --blue: #3A86FF;
+  --orange: #FF9A3C;
+  --text: #1E2A4A;
+}
+
+* {
+  box-sizing: border-box;   /* le padding ne fait plus déborder les éléments */
+}
+
+body {
+  margin: 0;
+  padding: 16px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  max-width: 600px;         /* lisible aussi sur PC */
+  margin-inline: auto;      /* centre le contenu */
+}
+
+.card {
+  background: var(--card);
+  border-radius: 16px;
+  padding: 16px;
+  margin-bottom: 16px;
+  box-shadow: 0 2px 8px rgba(30, 42, 74, 0.1);
+}
+input, select, button {
+  font-size: 16px;          /* en dessous, l'iPhone zoome tout seul au clic */
+  padding: 12px;
+  border-radius: 10px;
+  border: 2px solid #cfe8d6;
+  width: 100%;
+}
+
+button {
+  background: var(--green);
+  color: white;
+  border: none;
+  font-weight: bold;
+}
