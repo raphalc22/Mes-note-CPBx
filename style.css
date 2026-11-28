@@ -1,3 +1,6 @@
+/* ============================================================
+   1. Variables et base
+   ============================================================ */
 :root {
   --green: #3DBE6B;
   --green-dark: #1E5B3A;
@@ -7,6 +10,7 @@
   --blue: #3A86FF;
   --orange: #FF9A3C;
   --text: #1E2A4A;
+  --text-light: #6b7690;
 }
 
 * {
@@ -23,6 +27,44 @@ body {
   margin-inline: auto;      /* centre le contenu */
 }
 
+ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+/* Indispensable : sinon l'attribut hidden est ignoré */
+[hidden] {
+  display: none !important;
+}
+
+
+/* ============================================================
+   2. En-tête
+   ============================================================ */
+header {
+  display: flex;
+  align-items: center;      /* centre le titre par rapport au logo */
+  flex-wrap: wrap;          /* le titre passe sous le logo si besoin */
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.logo {
+  height: 64px;
+  width: auto;
+}
+
+h1 {
+  font-size: clamp(1.5rem, 7vw, 2.2rem);   /* s'adapte à la largeur de l'écran */
+  line-height: 1;
+  margin: 0;
+}
+
+
+/* ============================================================
+   3. Cartes
+   ============================================================ */
 .card {
   background: var(--card);
   border-radius: 16px;
@@ -30,12 +72,16 @@ body {
   margin-bottom: 16px;
   box-shadow: 0 2px 8px rgba(30, 42, 74, 0.1);
 }
+
+
+/* ============================================================
+   4. Champs et boutons (base)
+   ============================================================ */
 input, select, button {
-  font-size: 16px;          /* en dessous, l'iPhone zoome tout seul au clic */
-  padding: 12px;
+  font-size: 16px;          /* en dessous, l'iPhone zoome au clic */
+  padding: 10px;
   border-radius: 10px;
   border: 2px solid #cfe8d6;
-  width: 100%;
 }
 
 button {
@@ -43,4 +89,191 @@ button {
   color: white;
   border: none;
   font-weight: bold;
+}
+
+/* Une ligne qui range ses enfants côte à côte */
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.grow  { flex: 1; min-width: 0; }   /* prend la place restante */
+.small { width: 72px; }
+
+
+/* ============================================================
+   5. Moyenne générale
+   ============================================================ */
+.overall-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--green);
+  color: white;
+}
+
+.overall-label {
+  font-size: 1.5rem;
+  font-weight: bold;
+}
+
+#overall {
+  font-size: 2rem;
+  font-weight: bold;
+}
+
+
+/* ============================================================
+   6. Matières
+   ============================================================ */
+.subject {
+  border-left: 5px solid var(--green);
+  background: var(--bg);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+}
+
+.subject-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.subject-name {
+  flex: 1;
+  font-size: 1.2rem;
+  font-weight: bold;
+}
+
+.subject-avg {
+  font-size: 1.2rem;
+  font-weight: bold;
+}
+
+
+/* ============================================================
+   7. Notes
+   ============================================================ */
+.grade {
+  padding: 8px 0;
+  border-top: 1px solid #dcefe2;
+}
+
+.grade-info {
+  display: flex;
+  justify-content: space-between;   /* texte d'un côté, valeur de l'autre */
+  align-items: center;
+  gap: 8px;
+}
+
+.grade-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;                     /* permet aux longs noms de passer à la ligne */
+}
+
+.grade-name {
+  font-size: 1.05rem;
+  font-weight: bold;
+  color: var(--text);
+}
+
+.grade-coef {
+  font-size: 0.8rem;
+  color: var(--text-light);
+}
+
+.grade-value {
+  font-size: 1.2rem;
+  font-weight: bold;
+  white-space: nowrap;              /* "13 / 20" ne se coupe jamais */
+}
+
+.grade-actions {
+  display: flex;
+  justify-content: flex-end;   /* boutons collés à droite */
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.grade-actions .btn-small {
+  padding: 1px 6px;
+  font-size: 12px;
+  border-radius: 5px;
+}
+
+
+/* ============================================================
+   8. Couleurs selon la moyenne (matières et notes)
+   ============================================================ */
+.subject-avg,
+.grade-value {
+  color: var(--green-dark);
+}
+
+.subject-avg.low,
+.grade-value.low {
+  color: var(--orange);
+}
+
+
+/* ============================================================
+   9. Variantes de boutons
+   ============================================================ */
+.btn-small {
+  padding: 4px 10px;
+  font-size: 13px;
+  border-radius: 8px;
+}
+
+.btn-delete { background: var(--pink); }
+.btn-edit   { background: var(--blue); }
+
+/* Bouton Annuler : différent des autres */
+.btn-undo {
+  width: 100%;
+  margin-top: 8px;
+  background: transparent;
+  color: var(--text);
+  border: 2px dashed #9aa5b8;
+}
+
+/* Bouton « + » flottant */
+.fab {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  font-size: 2rem;
+  line-height: 1;
+  padding: 0;
+  box-shadow: 0 4px 12px rgba(30, 42, 74, 0.3);
+  z-index: 10;
+}
+
+
+/* ============================================================
+   10. Fenêtre du formulaire (dialog)
+   ============================================================ */
+dialog {
+  width: min(92vw, 500px);
+  border: none;
+  border-radius: 16px;
+  padding: 0;
+}
+
+dialog::backdrop {
+  background: rgba(30, 42, 74, 0.5);
+}
+
+/* la carte à l'intérieur de la fenêtre n'a pas besoin d'ombre ni de marge */
+dialog .card {
+  margin-bottom: 0;
+  box-shadow: none;
 }

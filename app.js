@@ -1,88 +1,76 @@
-// tableau qui stoque les notes et les coeficients de chaque matieres
-const defaultSubjects = [
-    {
-        name: "Maths",
-        weight: 5,
-        grades: [
-            
-        ],
-        average: null
-    },
-    {
-        name: "Français",
-        weight: 3,
-        grades: [
-            
-        ],
-        average: null
-    },
-    {
-        name: "Anglais",
-        weight: 4,
-        grades: [
+// ============================================================
+// Données
+// ============================================================
+const STORAGE_KEY = "gradesApp";
 
-        ],
-        average: null
-    }
+const defaultSubjects = [
+    { name: "Maths",    weight: 5, grades: [], average: null },
+    { name: "Français", weight: 3, grades: [], average: null },
+    { name: "Anglais",  weight: 4, grades: [], average: null }
 ];
-//lire les données sauvegardées
+
+// lire les données sauvegardées
 function loadData() {
     try {
-        const text = localStorage.getItem("gradesApp");
+        const text = localStorage.getItem(STORAGE_KEY);
         if (text !== null) {
             const data = JSON.parse(text);
-            if (Array.isArray(data)){
+            if (Array.isArray(data)) {
                 return data;
             }
         }
     } catch (error) {
         // données corrompues : on retombe sur la valeur de repli
     }
-    return structuredClone(defaultSubjects);   // atteint si rien n'est sauvegardé OU en cas d'erreur
+    return structuredClone(defaultSubjects);
 }
-let subjects = loadData()
-let editing = null
+
+// sauvegarder les données
+function saveData() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(subjects));
+}
+
+let subjects = loadData();
+let editing = null;   // null = mode ajout ; sinon { subject, index }
+
+// ============================================================
+// Éléments du DOM
+// ============================================================
 const undoButton = document.getElementById("undo-button");
-undoButton.addEventListener("click", function(){
-    resetForm();
-})
+const addButton = document.getElementById("add-button");
+const addSubjectButton = document.getElementById("add-subjects");
+const gradeDialog = document.getElementById("grade-dialog");
+const openFormButton = document.getElementById("open-form");
 
-//sauvegarder les données 
-function saveData(){
-    const text  = JSON.stringify(subjects);
-    localStorage.setItem("gradesApp", text); 
-}
+// ============================================================
+// Calculs
+// ============================================================
 
-// calcule d'un moyenne ponderé
+// moyenne pondérée (chaque note est ramenée sur 20)
 function calculateAverage(grades) {
     let sum = 0;
     let div = 0;
-    
-    for (const n of grades) {
-        const value20 = (n.value*20)/n.scale
-        sum += value20 * n.weight;
-        div += n.weight;
+
+    for (const grade of grades) {
+        const value20 = (grade.value * 20) / grade.scale;
+        sum += value20 * grade.weight;
+        div += grade.weight;
     }
 
-    let average = sum / div;
     if (div === 0) {
-        average = null;
+        return null;
     }
-    return average;
+    return sum / div;
 }
 
-// calcule de la moyenne de chaque matieres 
+// moyenne de chaque matière
 function calculateSubjectsAverages() {
     for (const subject of subjects) {
-        const average = calculateAverage(subject.grades);
-        subject.average = average;
-
+        subject.average = calculateAverage(subject.grades);
     }
 }
-calculateSubjectsAverages();
 
-
-// calcule de la moyenne general
+// moyenne générale (les matières sans note sont ignorées)
 function overallAverage() {
     const grades = [];
     for (const subject of subjects) {
@@ -93,13 +81,24 @@ function overallAverage() {
     return calculateAverage(grades);
 }
 
+// ============================================================
+// Affichage
+// ============================================================
 
-//* affichage des notes et de la moyenne de chaque matiere
+// classe CSS selon la moyenne (à styliser : .good / .low)
+function averageClass(average) {
+    if (average === null) return "";
+    return average >= 10 ? "good" : "low";
+}
+
+// liste des notes d'une matière
 
 function renderGrades(subject) {
     const ul = document.createElement("ul");
+
     if (subject.grades.length === 0) {
         const li = document.createElement("li");
+        li.className = "grade grade-empty";
         li.textContent = "Aucune note";
         ul.appendChild(li);
         return ul;
@@ -107,210 +106,295 @@ function renderGrades(subject) {
 
     subject.grades.forEach(function (grade, index) {
         const li = document.createElement("li");
-        li.textContent = `${grade.name} (coef ${grade.weight}): ${grade.value} / ${grade.scale}`;
+        li.className = "grade";
 
-        const deleteButton = document.createElement("button");
-        deleteButton.textContent = "x";
-        deleteButton.addEventListener("click", function () {
-            deleteGrade(subject, index);
-        });
+        // ligne du haut : nom + coefficient à gauche, valeur à droite
+        const info = document.createElement("div");
+        info.className = "grade-info";
+
+        const text = document.createElement("div");
+        text.className = "grade-text";
+
+        const nameSpan = document.createElement("span");
+        nameSpan.className = "grade-name";
+        nameSpan.textContent = grade.name;
+
+        const coefSpan = document.createElement("span");
+        coefSpan.className = "grade-coef";
+        coefSpan.textContent = `coefficient ${grade.weight}`;
+
+        text.append(nameSpan, coefSpan);
+
+        const valueSpan = document.createElement("span");
+        valueSpan.className = "grade-value " + averageClass((grade.value * 20) / grade.scale);
+        valueSpan.textContent = `${grade.value} / ${grade.scale}`;
+
+        info.append(text, valueSpan);
+
+        // ligne du bas : les deux boutons
+        const actions = document.createElement("div");
+        actions.className = "grade-actions";
+
         const modifyButton = document.createElement("button");
-        modifyButton.textContent = "✎";
+        modifyButton.className = "btn-small btn-edit";
+        modifyButton.textContent = "Modifier";
         modifyButton.addEventListener("click", function () {
             startEdit(subject, index);
         });
-        li.appendChild(modifyButton);
-        li.appendChild(deleteButton);
+
+        const deleteButton = document.createElement("button");
+        deleteButton.className = "btn-small btn-delete";
+        deleteButton.textContent = "Supprimer";
+        deleteButton.addEventListener("click", function () {
+            deleteGrade(subject, index);
+        });
+
+        actions.append(modifyButton, deleteButton);
+        li.append(info, actions);
         ul.appendChild(li);
     });
 
     return ul;
 }
 
+// liste des matières
 function renderSubjects() {
-    calculateSubjectsAverages()
+    calculateSubjectsAverages();
     const list = document.getElementById("subjects-list");
-
-    list.innerHTML = "";   // vide la liste avant de la remplir
+    list.innerHTML = "";
 
     for (const subject of subjects) {
         const li = document.createElement("li");
-        
-        // affichage de la moyenne
-        if (subject.average===null){
-            li.textContent = `${subject.name} (coef ${subject.weight}):`;
-        } else{
-            li.textContent = `${subject.name} (coef ${subject.weight}): ${subject.average.toFixed(2)} / 20`;
-        };
-        const ul = renderGrades(subject);
+        li.className = "subject";
+
+        const header = document.createElement("div");
+        header.className = "subject-header";
+
+        const nameSpan = document.createElement("span");
+        nameSpan.className = "subject-name";
+        nameSpan.textContent = `${subject.name}  -  coefficient ${subject.weight}`;
+
+        const avgSpan = document.createElement("span");
+        avgSpan.className = "subject-avg " + averageClass(subject.average);
+        avgSpan.textContent = subject.average === null
+            ? "—"
+            : subject.average.toFixed(2) + " / 20";
 
         const deleteButton = document.createElement("button");
-        deleteButton.textContent = "supprimer la matiere";
+        deleteButton.className = "btn-small btn-delete";
+        deleteButton.textContent = "Supprimer";
         deleteButton.addEventListener("click", function () {
             deleteSubject(subject.name);
         });
 
-        li.appendChild(deleteButton);
-        li.appendChild(ul);
-
+        header.append(nameSpan, avgSpan, deleteButton);
+        li.append(header, renderGrades(subject));
         list.appendChild(li);
-    };
-};
-renderSubjects();
-//*
+    }
+}
 
-// affichage de la moyenne general
+// moyenne générale
 function renderOverall() {
     const overallElement = document.getElementById("overall");
-    const average = overallAverage(subjects);
+    const average = overallAverage();
+
     if (average !== null) {
         overallElement.textContent = average.toFixed(2) + " / 20";
-    }else{
-        overallElement.textContent = ""
-    }
-}
-renderOverall();
-
-//ajouter une note a la bonne matiere
-function addGrade(subject_name,grade){
-    const subject = subjects.find((u) => u.name === subject_name);
-    if (subject === undefined) return;
-    subject.grades.push(grade);
-}
-
-//supprimer une matiere
-function deleteSubject(subjectName){
-    if (editing !== null){
-        return;
-    }
-    
-    if (!confirm("Voulez-vous vraiment supprimer cette matière ?")) return;
-        const index = subjects.findIndex((s) => s.name === subjectName)
-        if (index !== -1){
-        subjects.splice(index,1);
-        calculateSubjectsAverages();
-        refresh();
-        renderSubjectSelect();
+    } else {
+        overallElement.textContent = "—";
     }
 }
 
-//mofifier une note
-function startEdit(subject, gradeIndex){
-    const grade = subject.grades[gradeIndex];
-    document.getElementById("subject-select").value = subject.name
-    document.getElementById("subject-select").disabled = true
-    document.getElementById("grade-name").value = grade.name;
-    document.getElementById("grade-value").value = grade.value;
-    document.getElementById("grade-scale").value = grade.scale;
-    document.getElementById("grade-weight").value = grade.weight;
-    document.getElementById("add-button").textContent = "Modifier";
-    document.getElementById("grade-texte").textContent = "Modifier la note"
-    editing = { subject: subject, index: gradeIndex };
-
-    undoButton.hidden = false
-}
-
-//supprimer une note
-function deleteGrade(subject, gradeIndex) {
-    if (editing !== null){
-        return;
-    }
-    subject.grades.splice(gradeIndex, 1);
-    calculateSubjectsAverages();
-    refresh();
-}
-
-//ajouter chaque matiere dans la liste deroulante du formulaire
-function renderSubjectSelect(){
+// liste déroulante du formulaire (garde la matière choisie)
+function renderSubjectSelect() {
     const select = document.getElementById("subject-select");
-    select.innerHTML = "";   // on vide avant de remplir
+    const previous = select.value;
+    select.innerHTML = "";
+
     for (const subject of subjects) {
         const option = document.createElement("option");
         option.value = subject.name;
         option.textContent = subject.name;
         select.appendChild(option);
     }
+
+    if (subjects.some((s) => s.name === previous)) {
+        select.value = previous;
+    }
 }
 
-renderSubjectSelect();
-
-
-//boutton pour ajouter une note 
-const addButton = document.getElementById("add-button");
-
-addButton.addEventListener("click", function () {
-    const subject = document.getElementById("subject-select").value;
-    const grade = {name:document.getElementById("grade-name").value, 
-                    value: Number(document.getElementById("grade-value").value),
-                    scale: Number(document.getElementById("grade-scale").value),
-                    weight: Number(document.getElementById("grade-weight").value)
-                }
-    
-    if (subject !== "" 
-        && grade.name !=="" 
-        && grade.value>=0 
-        && grade.value<=grade.scale 
-        && grade.scale > 0 
-        && grade.weight>0
-        && document.getElementById("grade-value").value !== ""){
-        
-        if (editing === null){
-            addGrade(subject,grade);
-            
-        }else{
-            editing.subject.grades[editing.index] = grade;
-            resetForm();
-            
-        }
-        refresh();
-        // on vide les champs à la fin
-        resetForm()
-    }
-    
-})
-
-//ajouter une matiere
-const addSubjectButton = document.getElementById("add-subjects");
-
-addSubjectButton.addEventListener("click", function(){
-
-    const subjectName = document.getElementById("subject-name").value.trim();
-    const subjectWeight = Number(document.getElementById("subject-weight").value); 
-    const exists = subjects.some((s) => s.name.toLowerCase() === subjectName.toLowerCase());
-    if (subjectName !== "" 
-        && subjectWeight>=0 
-        && !exists){
-        subjects.push({
-            name: subjectName,
-            weight: subjectWeight,
-            grades: [],
-            average: null
-        })
-        renderSubjectSelect()
-        refresh();
-        // on vide les champs à la fin
-        document.getElementById("subject-name").value = ""
-        document.getElementById("subject-weight").value = 1
-    }
-})
-//rafraichire
+// sauvegarde + réaffichage
 function refresh() {
     saveData();
     renderSubjects();
     renderOverall();
 }
 
+// ============================================================
+// Actions
+// ============================================================
 
-//reinitialiser le formulair
-function resetForm(){
+// ajouter une note à la bonne matière
+function addGrade(subjectName, grade) {
+    const subject = subjects.find((s) => s.name === subjectName);
+    if (subject === undefined) return;
+    subject.grades.push(grade);
+}
+
+// supprimer une note
+function deleteGrade(subject, gradeIndex) {
+    if (editing !== null) {
+        alert("Termine ou annule la modification d'abord.");
+        return;
+    }
+    subject.grades.splice(gradeIndex, 1);
+    refresh();
+}
+
+// supprimer une matière
+function deleteSubject(subjectName) {
+    if (editing !== null) {
+        alert("Termine ou annule la modification d'abord.");
+        return;
+    }
+    if (!confirm("Voulez-vous vraiment supprimer cette matière ?")) return;
+
+    const index = subjects.findIndex((s) => s.name === subjectName);
+    if (index !== -1) {
+        subjects.splice(index, 1);
+        renderSubjectSelect();
+        refresh();
+    }
+}
+
+// commencer la modification d'une note
+function startEdit(subject, gradeIndex) {
+    const grade = subject.grades[gradeIndex];
+
+    const select = document.getElementById("subject-select");
+    select.value = subject.name;
+    select.disabled = true;
+
+    document.getElementById("grade-name").value = grade.name;
+    document.getElementById("grade-value").value = grade.value;
+    document.getElementById("grade-scale").value = grade.scale;
+    document.getElementById("grade-weight").value = grade.weight;
+    document.getElementById("add-button").textContent = "Modifier";
+    document.getElementById("grade-texte").textContent = "Modifier la note";
+    undoButton.hidden = false;
+
+    editing = { subject: subject, index: gradeIndex };
+
+    // ouvre la fenêtre du formulaire (si elle n'est pas déjà ouverte)
+    if (!gradeDialog.open) {
+        gradeDialog.showModal();
+    }
+}
+
+// réinitialiser le formulaire de note et fermer la fenêtre
+function resetForm() {
     document.getElementById("subject-select").disabled = false;
     document.getElementById("grade-name").value = "";
     document.getElementById("grade-value").value = "0";
     document.getElementById("grade-scale").value = "20";
     document.getElementById("grade-weight").value = "1";
     document.getElementById("add-button").textContent = "Ajouter";
-    document.getElementById("grade-texte").textContent = "Ajouter une note"
-    undoButton.hidden = true
+    document.getElementById("grade-texte").textContent = "Ajouter une note";
+    undoButton.hidden = true;
 
+    // editing doit être remis à null AVANT close(), pour éviter une boucle
     editing = null;
+
+    if (gradeDialog.open) {
+        gradeDialog.close();
+    }
 }
+
+// ============================================================
+// Événements
+// ============================================================
+
+// bouton « + » : ouvre le formulaire d'ajout
+openFormButton.addEventListener("click", function () {
+    gradeDialog.showModal();
+});
+
+// fermeture de la fenêtre (Échap, retour Android...) : on quitte le mode édition
+gradeDialog.addEventListener("close", function () {
+    if (editing !== null) {
+        resetForm();
+    }
+});
+
+undoButton.addEventListener("click", function () {
+    resetForm();
+});
+
+// bouton Ajouter / Modifier une note
+addButton.addEventListener("click", function () {
+    const subjectName = document.getElementById("subject-select").value;
+    const valueText = document.getElementById("grade-value").value;
+    const grade = {
+        name: document.getElementById("grade-name").value.trim(),
+        value: Number(valueText),
+        scale: Number(document.getElementById("grade-scale").value),
+        weight: Number(document.getElementById("grade-weight").value)
+    };
+
+    const isValid =
+        subjectName !== "" &&
+        grade.name !== "" &&
+        valueText !== "" &&
+        grade.scale > 0 &&
+        grade.value >= 0 &&
+        grade.value <= grade.scale &&
+        grade.weight > 0;
+
+    if (!isValid) {
+        alert("Vérifie les champs : nom rempli, note entre 0 et le barème, barème et coefficient supérieurs à 0.");
+        return;
+    }
+
+    if (editing === null) {
+        addGrade(subjectName, grade);
+    } else {
+        editing.subject.grades[editing.index] = grade;
+    }
+
+    resetForm();
+    refresh();
+});
+
+// bouton Ajouter une matière
+addSubjectButton.addEventListener("click", function () {
+    const subjectName = document.getElementById("subject-name").value.trim();
+    const subjectWeight = Number(document.getElementById("subject-weight").value);
+    const exists = subjects.some((s) => s.name.toLowerCase() === subjectName.toLowerCase());
+
+    if (subjectName === "" || !(subjectWeight > 0)) {
+        alert("Entre un nom et un coefficient supérieur à 0.");
+        return;
+    }
+    if (exists) {
+        alert("Cette matière existe déjà.");
+        return;
+    }
+
+    subjects.push({
+        name: subjectName,
+        weight: subjectWeight,
+        grades: [],
+        average: null
+    });
+
+    document.getElementById("subject-name").value = "";
+    document.getElementById("subject-weight").value = "1";
+    renderSubjectSelect();
+    refresh();
+});
+
+// ============================================================
+// Démarrage
+// ============================================================
+renderSubjectSelect();
+refresh();
